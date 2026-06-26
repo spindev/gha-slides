@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GitHub Runners — Best Practices</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-2: #3fb950;
+    --warn: #d29922;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+  .deck {
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .slide {
+    display: none;
+    width: min(1100px, 92vw);
+    height: min(680px, 88vh);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 48px 56px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    flex-direction: column;
+  }
+  .slide.active { display: flex; }
+  .slide header {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .badge {
+    background: rgba(88,166,255,0.12);
+    color: var(--accent);
+    border: 1px solid rgba(88,166,255,0.35);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: 34px;
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  h2 {
+    font-size: 18px;
+    margin: 24px 0 10px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .subtitle {
+    color: var(--muted);
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    flex: 1;
+    min-height: 0;
+  }
+  ul {
+    margin: 0;
+    padding-left: 20px;
+    line-height: 1.6;
+    font-size: 15.5px;
+  }
+  li { margin-bottom: 8px; }
+  li strong { color: var(--text); }
+  .hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .hero h1 { font-size: 52px; line-height: 1.1; }
+  .hero p { font-size: 20px; color: var(--muted); max-width: 800px; }
+  .pillars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 36px;
+    width: 100%;
+  }
+  .pill {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .pill .num {
+    color: var(--accent-2);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+  }
+  .pill .label { font-size: 16px; margin-top: 4px; font-weight: 600; }
+  .pill .desc { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  footer {
+    margin-top: 18px;
+    display: flex; justify-content: space-between; align-items: center;
+    color: var(--muted); font-size: 13px;
+  }
+  .nav {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px; align-items: center;
+    background: rgba(22,27,34,0.8);
+    border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 999px;
+    backdrop-filter: blur(8px);
+  }
+  .nav button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .nav button:hover { background: rgba(255,255,255,0.06); }
+  .nav .counter { color: var(--muted); font-size: 13px; min-width: 40px; text-align: center; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 11px;
+    border-radius: 4px;
+    margin-left: 8px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .tag.hosted { background: rgba(63,185,80,0.15); color: var(--accent-2); border: 1px solid rgba(63,185,80,0.35); }
+  .tag.self { background: rgba(210,153,34,0.15); color: var(--warn); border: 1px solid rgba(210,153,34,0.35); }
+  .section-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700; letter-spacing: 0.6px;
+    text-transform: uppercase;
+    margin: 0 0 10px;
+  }
+  .section-title.sec { color: #f85149; }
+  .section-title.gen { color: var(--accent); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot.sec { background: #f85149; }
+  .dot.gen { background: var(--accent); }
+  table.cost {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+    font-size: 13px;
+  }
+  table.cost th, table.cost td {
+    text-align: left;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.cost th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+  table.cost td.price { color: var(--accent-2); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .note {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+  <div class="deck">
+
+    <!-- Slide 1 -->
+    <section class="slide active" data-slide="1">
+      <header>
+        <span class="badge">Slide 1 / 3</span>
+      </header>
+      <div class="hero">
+        <h1>GitHub Runners<br/>Best Practices</h1>
+        <p class="subtitle">A practical guide to running CI/CD workloads securely and cost-effectively on GitHub Enterprise — covering both GitHub-hosted and self-hosted runners.</p>
+        <div class="pillars">
+          <div class="pill">
+            <div class="num">Slide 1</div>
+            <div class="label">Overview</div>
+            <div class="desc">Scope, audience, and what we'll cover across the next two slides.</div>
+          </div>
+          <div class="pill">
+            <div class="num">Slide 2</div>
+            <div class="label">GitHub-Hosted Runners</div>
+            <div class="desc">Security essentials, general advice, baseline minute costs &amp; Enterprise quota.</div>
+          </div>
+          <div class="pill">
+            <div class="num">Slide 3</div>
+            <div class="label">Self-Hosted Runners</div>
+            <div class="desc">Critical security controls, operations (ARC, golden images), and infra cost discipline.</div>
+          </div>
+        </div>
+        <footer>
+          <span>Use ← / → or Space to navigate</span>
+          <span>Vestas · GitHub Actions Enablement</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Slide 2 -->
+    <section class="slide" data-slide="2">
+      <header>
+        <span class="badge">Slide 2 / 3</span>
+        <h1>GitHub-Hosted Runners <span class="tag hosted">Hosted</span></h1>
+      </header>
+      <div class="columns">
+        <div>
+          <h2 class="section-title sec"><span class="dot sec"></span> Security</h2>
+          <ul>
+            <li><strong>Pin actions to a commit SHA</strong>, not a floating tag (e.g. <code>@v4</code>).</li>
+            <li>Use <strong>OIDC</strong> for cloud auth instead of long-lived secrets.</li>
+            <li>Set <code>permissions:</code> at workflow level — default to a <strong>read-only</strong> <code>GITHUB_TOKEN</code>.</li>
+            <li>Require <strong>approval for first-time contributors</strong> on PR workflows.</li>
+            <li>Restrict which actions can run via repo / org allow-list.</li>
+            <li>Treat all PR inputs as untrusted — avoid <code>pull_request_target</code> with checkout of fork code.</li>
+          </ul>
+          <h2 class="section-title gen"><span class="dot gen"></span> General Advice</h2>
+          <ul>
+            <li>Pin runner image (e.g. <code>ubuntu-24.04</code>) over <code>latest</code>; set <code>timeout-minutes</code> on every job.</li>
+            <li>Use <strong>reusable workflows</strong> &amp; composite actions to avoid copy-paste drift.</li>
+            <li>Use <code>concurrency:</code> groups to cancel superseded runs on the same branch.</li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="section-title gen"><span class="dot gen"></span> Cost &amp; Performance</h2>
+          <ul>
+            <li>Cache dependencies (<code>actions/cache</code>) — npm, pip, Maven, Gradle, Docker layers.</li>
+            <li>Prefer <strong>Linux</strong> &amp; <strong>arm64</strong> runners when possible; macOS is ~10× the cost.</li>
+            <li>Split long workflows into parallel jobs; gate deploys with <code>needs:</code>.</li>
+            <li>Reserve <strong>larger runners</strong> only for jobs that actually need them.</li>
+          </ul>
+          <h2 class="section-title gen" style="margin-top:14px;"><span class="dot gen"></span> Baseline Minute Costs (USD)</h2>
+          <table class="cost">
+            <thead>
+              <tr><th>Runner</th><th>SKU</th><th>Per min</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Linux 1-core (x64)</td><td><code>actions_linux_slim</code></td><td class="price">$0.002</td></tr>
+              <tr><td>Linux 2-core (x64)</td><td><code>actions_linux</code></td><td class="price">$0.006</td></tr>
+              <tr><td>Linux 2-core (arm64)</td><td><code>actions_linux_arm</code></td><td class="price">$0.005</td></tr>
+              <tr><td>Windows 2-core (x64)</td><td><code>actions_windows</code></td><td class="price">$0.010</td></tr>
+              <tr><td>macOS 3/4-core (M1 / Intel)</td><td><code>actions_macos</code></td><td class="price">$0.062</td></tr>
+            </tbody>
+          </table>
+          <div class="note">
+            Enterprise included quota (private repos): <strong>50,000 min/month</strong> and <strong>50 GB</strong> artifact storage. Public repos &amp; self-hosted runners: free. Overage: $0.25/GB-month (artifacts), $0.07/GB-month (cache).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 3 -->
+    <section class="slide" data-slide="3">
+      <header>
+        <span class="badge">Slide 3 / 3</span>
+        <h1>Self-Hosted Runners <span class="tag self">Self-Hosted</span></h1>
+      </header>
+      <div class="columns">
+        <div>
+          <h2 class="section-title sec"><span class="dot sec"></span> Security (critical)</h2>
+          <ul>
+            <li><strong>Never use self-hosted runners on public repos</strong> — forks can run arbitrary code.</li>
+            <li>Make runners <strong>ephemeral</strong> (one job, then destroyed) — use the <code>--ephemeral</code> flag.</li>
+            <li>Isolate per environment (dev / prod) and per team using <strong>runner groups</strong>.</li>
+            <li>Run as a non-root, dedicated service user inside a hardened VM or container.</li>
+            <li>No long-lived cloud credentials on the host — use <strong>OIDC</strong> + short-lived tokens.</li>
+            <li>Restrict outbound network egress to required endpoints only.</li>
+            <li>Rotate registration tokens; never bake them into images.</li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="section-title gen"><span class="dot gen"></span> General Advice — Operations</h2>
+          <ul>
+            <li>Use <strong>Actions Runner Controller (ARC)</strong> on Kubernetes for autoscaling.</li>
+            <li>Or use cloud autoscalers (e.g. <strong>Philips Labs Terraform module</strong> on AWS).</li>
+            <li>Build a hardened <strong>golden image</strong>; rebuild weekly to patch CVEs.</li>
+            <li>Pre-install common toolchains to reduce job warm-up time.</li>
+            <li>Centralize <strong>logs &amp; metrics</strong>: queue depth, job duration, failure rate.</li>
+          </ul>
+          <h2 class="section-title gen"><span class="dot gen"></span> General Advice — Cost</h2>
+          <ul>
+            <li>Self-hosted runner <strong>minutes are free</strong> in GitHub Actions — you pay only for the underlying infra (VM / k8s / network / storage).</li>
+            <li>Scale to zero when idle; use <strong>spot / preemptible</strong> instances where safe.</li>
+            <li>Right-size by workload class (small / large / GPU); set concurrency caps per runner group.</li>
+            <li>Compare TCO vs. GitHub-hosted larger runners before building your own fleet.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="nav">
+    <button id="prev" aria-label="Previous slide">‹</button>
+    <span class="counter"><span id="cur">1</span> / 3</span>
+    <button id="next" aria-label="Next slide">›</button>
+  </div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let idx = 0;
+  const cur = document.getElementById('cur');
+  function show(i) {
+    idx = (i + slides.length) % slides.length;
+    slides.forEach((s, n) => s.classList.toggle('active', n === idx));
+    cur.textContent = idx + 1;
+  }
+  document.getElementById('prev').onclick = () => show(idx - 1);
+  document.getElementById('next').onclick = () => show(idx + 1);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') show(idx + 1);
+    else if (e.key === 'ArrowLeft') show(idx - 1);
+  });
+</script>
+</body>
+</html>
